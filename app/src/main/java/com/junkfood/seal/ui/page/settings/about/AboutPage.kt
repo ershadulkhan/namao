@@ -33,7 +33,6 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -55,13 +54,10 @@ import com.junkfood.seal.util.AUTO_UPDATE
 import com.junkfood.seal.util.PreferenceUtil
 import com.junkfood.seal.util.ToastUtil
 
-private const val releaseURL = "https://github.com/JunkFood02/Seal/releases"
-private const val repoUrl = "https://github.com/JunkFood02/Seal"
-const val weblate = "https://hosted.weblate.org/engage/seal/"
-private const val githubIssueUrl = "https://github.com/JunkFood02/Seal/issues"
-private const val telegramChannelUrl = "https://t.me/seal_app"
-private const val matrixSpaceUrl = "https://matrix.to/#/#seal-space:matrix.org"
-private const val githubSponsor = "https://github.com/sponsors/JunkFood02"
+private const val releaseURL = "https://github.com/ershadulkhan/namao/releases"
+private const val repoUrl = "https://github.com/ershadulkhan/namao"
+private const val githubIssueUrl = "https://github.com/ershadulkhan/namao/issues"
+private const val sealUrl = "https://github.com/JunkFood02/Seal"
 private const val TAG = "AboutPage"
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -69,8 +65,7 @@ private const val TAG = "AboutPage"
 fun AboutPage(
     onNavigateBack: () -> Unit,
     onNavigateToCreditsPage: () -> Unit,
-    onNavigateToUpdatePage: () -> Unit,
-    onNavigateToDonatePage: () -> Unit
+    onNavigateToUpdatePage: () -> Unit
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
         rememberTopAppBarState(),
@@ -135,34 +130,17 @@ fun AboutPage(
             }
             item {
                 PreferenceItem(
-                    title = stringResource(id = R.string.sponsor),
-                    description = stringResource(id = R.string.sponsor_desc),
-                    icon = Icons.Outlined.VolunteerActivism
-                ) {
-//                    openUrl(githubSponsor)
-                    onNavigateToDonatePage()
-                }
-            }
-            item {
-                PreferenceItem(
-                    title = stringResource(R.string.telegram_channel),
-                    description = telegramChannelUrl,
-                    icon = painterResource(id = R.drawable.icons8_telegram_app)
-                ) { openUrl(telegramChannelUrl) }
-            }
-            item {
-                PreferenceItem(
-                    title = stringResource(R.string.matrix_space),
-                    description = matrixSpaceUrl,
-                    icon = painterResource(id = R.drawable.icons8_matrix)
-                ) { openUrl(matrixSpaceUrl) }
-            }
-            item {
-                PreferenceItem(
                     title = stringResource(id = R.string.credits),
                     description = stringResource(id = R.string.credits_desc),
                     icon = Icons.Outlined.AutoAwesome,
                 ) { onNavigateToCreditsPage() }
+            }
+            item {
+                PreferenceItem(
+                    title = stringResource(R.string.based_on_seal),
+                    description = stringResource(R.string.based_on_seal_desc),
+                    icon = Icons.Outlined.VolunteerActivism,
+                ) { openUrl(sealUrl) }
             }
             item {
                 PreferenceSwitchWithDivider(
@@ -209,7 +187,7 @@ fun AutoUpdateUnavailableDialog(onDismissRequest: () -> Unit = {}) {
         val startIndex = text.indexOf(hyperLinkText)
         val endIndex = startIndex + hyperLinkText.length
         addUrlAnnotation(
-            UrlAnnotation("https://github.com/JunkFood02/Seal/releases/latest"),
+            UrlAnnotation("https://github.com/ershadulkhan/namao/releases/latest"),
             start = startIndex,
             end = endIndex
         )

@@ -1,6 +1,9 @@
 package com.junkfood.seal.util
 
 import androidx.room.Room
+import coil.imageLoader
+import coil.request.CachePolicy
+import coil.request.ImageRequest
 import com.junkfood.seal.App.Companion.applicationScope
 import com.junkfood.seal.App.Companion.context
 import com.junkfood.seal.database.AppDatabase
@@ -13,6 +16,7 @@ import com.junkfood.seal.database.objects.DownloadedVideoInfo
 import com.junkfood.seal.database.objects.OptionShortcut
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.io.File
 
 
 object DatabaseUtil {
@@ -23,7 +27,14 @@ object DatabaseUtil {
     private val dao = db.videoInfoDao()
     fun insertInfo(vararg infoList: DownloadedVideoInfo) {
         applicationScope.launch(Dispatchers.IO) {
-            infoList.forEach { dao.insertInfoDistinctByPath(it) }
+            infoList.forEach {
+                dao.insertInfoDistinctByPath(it)
+                // Thumbnail links expire, so keep a copy while this one still works
+                context.imageLoader.enqueue(
+                    ImageRequest.Builder(context).data(it.thumbnailUrl)
+                        .memoryCachePolicy(CachePolicy.DISABLED).build()
+                )
+            }
         }
     }
 
@@ -85,6 +96,10 @@ object DatabaseUtil {
                 if (!downloadHistory.isNullOrEmpty()) {
                     dao.insertAll(
                         downloadHistory
+                            .map {
+                                if (it.downloadTime != 0L) it
+                                else it.copy(downloadTime = File(it.videoPath).lastModified())
+                            }
                             .filterNot { itemList.contains(it) }
                             .map { it.copy(id = 0) }
                             .also { cnt += it.size }

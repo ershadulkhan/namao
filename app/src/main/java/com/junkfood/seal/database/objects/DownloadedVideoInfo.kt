@@ -16,7 +16,10 @@ data class DownloadedVideoInfo(
     val thumbnailUrl: String,
     val videoPath: String,
     @ColumnInfo(defaultValue = "Unknown")
-    val extractor: String = "Unknown"
+    val extractor: String = "Unknown",
+    /** 0 for entries from a Seal backup whose file is gone */
+    @ColumnInfo(defaultValue = "0")
+    val downloadTime: Long = 0L
 ) {
     @Ignore
     constructor() : this(

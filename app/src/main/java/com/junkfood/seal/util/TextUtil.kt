@@ -1,5 +1,6 @@
 package com.junkfood.seal.util
 
+import android.text.format.DateUtils
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
@@ -42,6 +43,11 @@ fun Number?.toFileSizeText(): String {
         else stringResource(R.string.filesize_mb).format(this / MEGA_BYTES)
     }
 }
+
+fun Long.toDateText(): String = DateUtils.formatDateTime(
+    context, this,
+    DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_SHOW_TIME
+)
 
 /**
  * Convert time in **seconds** to `hh:mm:ss` or `mm:ss`

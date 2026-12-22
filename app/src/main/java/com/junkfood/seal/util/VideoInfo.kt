@@ -2,6 +2,7 @@ package com.junkfood.seal.util
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlin.math.roundToInt
 
 sealed interface YoutubeDLInfo
@@ -70,6 +71,10 @@ data class VideoInfo(
     @SerialName("requested_formats") val requestedFormats: List<Format>? = null,
     val filename: String? = null,
     @SerialName("_type") val type: String? = null,
+    /** Items of a post with several videos */
+    val entries: List<VideoInfo>? = null,
+    /** yt-dlp's own output for this video, so the download does not have to ask the site again */
+    @Transient val infoJsonPath: String? = null,
 ) : YoutubeDLInfo
 
 @Serializable

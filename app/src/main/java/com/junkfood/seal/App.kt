@@ -14,11 +14,14 @@ import android.net.Uri
 import android.os.Build
 import android.os.IBinder
 import androidx.core.content.getSystemService
+import coil.ImageLoader
+import coil.ImageLoaderFactory
 import com.google.android.material.color.DynamicColors
 import com.junkfood.seal.ui.page.settings.directory.Directory
 import com.junkfood.seal.util.AUDIO_DIRECTORY
 import com.junkfood.seal.util.COMMAND_DIRECTORY
 import com.junkfood.seal.util.DownloadUtil
+import com.junkfood.seal.util.Engine
 import com.junkfood.seal.util.FileUtil
 import com.junkfood.seal.util.FileUtil.createEmptyFile
 import com.junkfood.seal.util.FileUtil.getCookiesFile
@@ -33,9 +36,6 @@ import com.junkfood.seal.util.UpdateUtil
 import com.junkfood.seal.util.VIDEO_DIRECTORY
 import com.junkfood.seal.util.YT_DLP_VERSION
 import com.tencent.mmkv.MMKV
-import com.yausername.aria2c.Aria2c
-import com.yausername.ffmpeg.FFmpeg
-import com.yausername.youtubedl_android.YoutubeDL
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -45,7 +45,10 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 @HiltAndroidApp
-class App : Application() {
+class App : Application(), ImageLoaderFactory {
+    /** Thumbnails stay in the cache after the site's link expires */
+    override fun newImageLoader() = ImageLoader.Builder(this).respectCacheHeaders(false).build()
+
     override fun onCreate() {
         super.onCreate()
         MMKV.initialize(this)
@@ -63,9 +66,7 @@ class App : Application() {
 
         applicationScope.launch((Dispatchers.IO)) {
             try {
-                YoutubeDL.init(this@App)
-                FFmpeg.init(this@App)
-                Aria2c.init(this@App)
+                Engine.init(this@App)
                 DownloadUtil.getCookiesContentFromDatabase().getOrNull()?.let {
                     FileUtil.writeContentToFile(it, getCookiesFile())
                 }
@@ -86,6 +87,7 @@ class App : Application() {
             COMMAND_DIRECTORY.updateString(videoDownloadDir)
         }
         if (Build.VERSION.SDK_INT >= 26) NotificationUtil.createNotificationChannel()
+        NotificationUtil.cancelInterruptedNotifications()
 
 
         Thread.setDefaultUncaughtExceptionHandler { _, e ->
@@ -115,8 +117,6 @@ class App : Application() {
 
         private val connection = object : ServiceConnection {
             override fun onServiceConnected(className: ComponentName, service: IBinder) {
-                val binder = service as DownloadService.DownloadServiceBinder
-                isServiceRunning = true
             }
 
             override fun onServiceDisconnected(arg0: ComponentName) {
@@ -125,6 +125,7 @@ class App : Application() {
 
         fun startService() {
             if (isServiceRunning) return
+            isServiceRunning = true
             Intent(context.applicationContext, DownloadService::class.java).also { intent ->
                 context.applicationContext.bindService(intent, connection, Context.BIND_AUTO_CREATE)
             }

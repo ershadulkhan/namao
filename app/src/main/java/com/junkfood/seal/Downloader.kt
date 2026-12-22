@@ -15,6 +15,7 @@ import com.junkfood.seal.App.Companion.stopService
 import com.junkfood.seal.database.objects.CommandTemplate
 import com.junkfood.seal.util.COMMAND_DIRECTORY
 import com.junkfood.seal.util.DownloadUtil
+import com.junkfood.seal.util.Engine
 import com.junkfood.seal.util.Entries
 import com.junkfood.seal.util.FileUtil
 import com.junkfood.seal.util.Format
@@ -22,18 +23,21 @@ import com.junkfood.seal.util.NotificationUtil
 import com.junkfood.seal.util.PlaylistResult
 import com.junkfood.seal.util.PreferenceUtil.getString
 import com.junkfood.seal.util.ToastUtil
+import com.junkfood.seal.util.UpdateUtil
 import com.junkfood.seal.util.VideoClip
 import com.junkfood.seal.util.VideoInfo
 import com.junkfood.seal.util.toHttpsUrl
 import com.yausername.youtubedl_android.YoutubeDL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.concurrent.CancellationException
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 
 
@@ -131,7 +135,7 @@ object Downloader {
 
         fun onCancel() {
             toKey().run {
-                YoutubeDL.destroyProcessById(this)
+                Engine.cancel(this)
                 onProcessCanceled(this)
             }
         }
@@ -317,71 +321,99 @@ object Downloader {
     fun updatePlaylistResult(playlistResult: PlaylistResult = PlaylistResult()) =
         mutablePlaylistResult.update { playlistResult }
 
+    private val activeQuickDownloads: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
     fun quickDownload(
         url: String,
         downloadPreferences: DownloadUtil.DownloadPreferences = DownloadUtil.DownloadPreferences()
     ) {
+        val fetchId = url + downloadPreferences.hashCode()
+        if (!activeQuickDownloads.add(fetchId)) {
+            ToastUtil.makeToastSuspend(context.getString(R.string.task_running))
+            return
+        }
+        mutableQuickDownloadCount.update { it + 1 }
         applicationScope.launch(Dispatchers.IO) {
-            mutableQuickDownloadCount.update { it + 1 }
-            DownloadUtil.fetchVideoInfoFromUrl(
-                url = url,
-                preferences = downloadPreferences
-            )
-                .onFailure {
-                    manageDownloadError(
-                        th = it,
-                        url = url,
-                        title = url,
-                        isFetchingInfo = true,
-                        isTaskAborted = true
-                    )
-                }
-                .onSuccess { videoInfo ->
-                    val taskId = videoInfo.id + downloadPreferences.hashCode()
-                    val notificationId = taskId.toNotificationId()
-                    ToastUtil.makeToastSuspend(
-                        context.getString(R.string.download_start_msg)
-                            .format(videoInfo.title)
-                    )
-                    DownloadUtil.downloadVideo(
-                        videoInfo = videoInfo,
-                        downloadPreferences = downloadPreferences,
-                        taskId = taskId
-                    ) { progress, _, line ->
-                        NotificationUtil.notifyProgress(
-                            notificationId = notificationId,
-                            progress = progress.toInt(),
-                            text = line,
-                            title = videoInfo.title,
-                            taskId = taskId
-                        )
-                    }.onFailure {
-                        NotificationUtil.cancelNotification(notificationId)
-                        if (it is YoutubeDL.CanceledException) return@onFailure
-                        NotificationUtil.makeErrorReportNotification(
-                            title = videoInfo.title, notificationId = notificationId,
-                            error = it.message.toString()
-                        )
-                    }.onSuccess {
-                        val text =
-                            context.getString(if (it.isEmpty()) R.string.status_completed else R.string.download_finish_notification)
+            try {
+                fetchAndDownload(url, downloadPreferences, fetchId)
+                UpdateUtil.updateYtDlpIfDue()
+            } finally {
+                activeQuickDownloads.remove(fetchId)
+                mutableQuickDownloadCount.update { it - 1 }
+            }
+        }
+    }
 
-                        FileUtil.createIntentForOpeningFile(it.firstOrNull()).run {
-                            NotificationUtil.finishNotification(
-                                notificationId,
-                                title = videoInfo.title,
-                                text = text,
-                                intent = if (this != null) PendingIntent.getActivity(
-                                    context,
-                                    0,
-                                    this,
-                                    PendingIntent.FLAG_IMMUTABLE
-                                ) else null
-                            )
-                        }
-                    }
-                }
-            mutableQuickDownloadCount.update { it - 1 }
+    private fun fetchAndDownload(
+        url: String, downloadPreferences: DownloadUtil.DownloadPreferences, fetchId: String
+    ) {
+        val fetchNotificationId = fetchId.toNotificationId()
+        val fetchingText = context.getString(R.string.fetching_info)
+        ToastUtil.makeToastSuspend(fetchingText)
+        NotificationUtil.notifyProgress(
+            notificationId = fetchNotificationId, title = fetchingText, text = url, taskId = fetchId
+        )
+        val videoInfo = DownloadUtil.fetchVideoInfoFromUrl(
+            url = url, preferences = downloadPreferences, processId = fetchId
+        ).getOrElse {
+            NotificationUtil.cancelNotification(fetchNotificationId)
+            if (it is YoutubeDL.CanceledException) return
+            it.printStackTrace()
+            val title = context.getString(R.string.fetch_info_error_msg)
+            ToastUtil.makeToastSuspend(title)
+            fetchInfoError(url = url, errorReport = it.message.toString())
+            NotificationUtil.makeErrorReportNotification(
+                title = title, notificationId = fetchNotificationId,
+                error = it.message.toString(), url = url
+            )
+            return
+        }
+        NotificationUtil.cancelNotification(fetchNotificationId)
+
+        val taskId = videoInfo.id + downloadPreferences.hashCode()
+        val notificationId = taskId.toNotificationId()
+        ToastUtil.makeToastSuspend(
+            context.getString(R.string.download_start_msg).format(videoInfo.title)
+        )
+        NotificationUtil.notifyProgress(
+            notificationId = notificationId, title = videoInfo.title, taskId = taskId
+        )
+        DownloadUtil.downloadVideo(
+            videoInfo = videoInfo,
+            downloadPreferences = downloadPreferences,
+            taskId = taskId
+        ) { progress, _, line ->
+            NotificationUtil.notifyProgress(
+                notificationId = notificationId,
+                progress = progress.toInt(),
+                text = line,
+                title = videoInfo.title,
+                taskId = taskId
+            )
+        }.onFailure {
+            NotificationUtil.cancelNotification(notificationId)
+            if (it is YoutubeDL.CanceledException) return@onFailure
+            NotificationUtil.makeErrorReportNotification(
+                title = videoInfo.title, notificationId = notificationId,
+                error = it.message.toString(), url = url
+            )
+        }.onSuccess {
+            val text =
+                context.getString(if (it.isEmpty()) R.string.status_completed else R.string.download_finish_notification)
+
+            FileUtil.createIntentForOpeningFile(it.firstOrNull()).run {
+                NotificationUtil.finishNotification(
+                    notificationId,
+                    title = videoInfo.title,
+                    text = text,
+                    intent = if (this != null) PendingIntent.getActivity(
+                        context,
+                        notificationId,
+                        this,
+                        PendingIntent.FLAG_IMMUTABLE
+                    ) else null
+                )
+            }
         }
     }
 
@@ -404,6 +436,7 @@ object Downloader {
                     )
                 }
                 .onSuccess { info ->
+                    ensureActive()
                     downloadResultTemp = downloadVideo(
                         videoInfo = info,
                         preferences = downloadPreferences
@@ -676,7 +709,7 @@ object Downloader {
         updateState(State.Idle)
         clearProgressState(isFinished = false)
         taskState.value.taskId.run {
-            YoutubeDL.destroyProcessById(this)
+            Engine.cancel(this)
             NotificationUtil.cancelNotification(this.toNotificationId())
         }
     }

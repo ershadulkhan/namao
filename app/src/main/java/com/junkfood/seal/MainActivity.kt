@@ -1,5 +1,6 @@
 package com.junkfood.seal
 
+import android.Manifest
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -22,7 +23,9 @@ import com.junkfood.seal.ui.page.HomeEntry
 import com.junkfood.seal.ui.page.download.DownloadViewModel
 import com.junkfood.seal.ui.page.settings.network.CookiesViewModel
 import com.junkfood.seal.ui.theme.SealTheme
+import com.junkfood.seal.util.NOTIFICATION
 import com.junkfood.seal.util.PreferenceUtil
+import com.junkfood.seal.util.PreferenceUtil.getBoolean
 import com.junkfood.seal.util.matchUrlFromSharedText
 import com.junkfood.seal.util.setLanguage
 import dagger.hilt.android.AndroidEntryPoint
@@ -47,6 +50,10 @@ class MainActivity : AppCompatActivity() {
             }
         }
         context = this.baseContext
+        // Downloads started from the share sheet only show up as notifications. Android stops asking by itself.
+        if (Build.VERSION.SDK_INT >= 33 && savedInstanceState == null && NOTIFICATION.getBoolean()) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
+        }
         setContent {
             val cookiesViewModel: CookiesViewModel = viewModel()
 
@@ -92,11 +99,9 @@ class MainActivity : AppCompatActivity() {
                     ?.let { sharedContent ->
                         intent.removeExtra(Intent.EXTRA_TEXT)
                         matchUrlFromSharedText(sharedContent)
-                            .let { matchedUrl ->
-                                if (sharedUrl != matchedUrl) {
-                                    sharedUrl = matchedUrl
-                                    downloadViewModel.updateUrl(sharedUrl, true)
-                                }
+                            .takeIf { it.isNotEmpty() }?.let { matchedUrl ->
+                                sharedUrl = matchedUrl
+                                downloadViewModel.updateUrl(sharedUrl, true)
                             }
                     }
             }

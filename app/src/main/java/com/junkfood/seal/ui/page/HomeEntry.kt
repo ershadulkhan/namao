@@ -26,14 +26,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.navigation.navigation
-import com.junkfood.seal.Downloader
 import com.junkfood.seal.R
 import com.junkfood.seal.ui.common.LocalWindowWidthState
 import com.junkfood.seal.ui.common.Route
@@ -51,7 +49,6 @@ import com.junkfood.seal.ui.page.download.PlaylistSelectionPage
 import com.junkfood.seal.ui.page.settings.SettingsPage
 import com.junkfood.seal.ui.page.settings.about.AboutPage
 import com.junkfood.seal.ui.page.settings.about.CreditsPage
-import com.junkfood.seal.ui.page.settings.about.DonatePage
 import com.junkfood.seal.ui.page.settings.about.UpdatePage
 import com.junkfood.seal.ui.page.settings.appearance.AppearancePreferences
 import com.junkfood.seal.ui.page.settings.appearance.DarkThemePreferences
@@ -69,21 +66,13 @@ import com.junkfood.seal.ui.page.settings.network.NetworkPreferences
 import com.junkfood.seal.ui.page.settings.network.WebViewPage
 import com.junkfood.seal.ui.page.videolist.VideoListPage
 import com.junkfood.seal.util.PreferenceUtil
-import com.junkfood.seal.util.PreferenceUtil.getBoolean
 import com.junkfood.seal.util.PreferenceUtil.getInt
-import com.junkfood.seal.util.PreferenceUtil.getLong
 import com.junkfood.seal.util.PreferenceUtil.getString
 import com.junkfood.seal.util.ToastUtil
 import com.junkfood.seal.util.UpdateUtil
-import com.junkfood.seal.util.YT_DLP_AUTO_UPDATE
-import com.junkfood.seal.util.YT_DLP_UPDATE_INTERVAL
-import com.junkfood.seal.util.YT_DLP_UPDATE_TIME
-import com.junkfood.seal.util.YT_DLP_VERSION
-import com.yausername.youtubedl_android.YoutubeDL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 private const val TAG = "HomeEntry"
 
@@ -210,35 +199,8 @@ fun HomeEntry(
             navController.navigate(Route.SETTINGS)
         }
 
-        val downloaderState by Downloader.downloaderState.collectAsStateWithLifecycle()
-
         LaunchedEffect(Unit) {
-            if (downloaderState !is Downloader.State.Idle) return@LaunchedEffect
-
-            if (!YT_DLP_AUTO_UPDATE.getBoolean() && YT_DLP_VERSION.getString()
-                    .isNotEmpty()
-            ) return@LaunchedEffect
-
-            if (!PreferenceUtil.isNetworkAvailableForDownload()) {
-                return@LaunchedEffect
-            }
-
-            val lastUpdateTime = YT_DLP_UPDATE_TIME.getLong()
-            val currentTime = System.currentTimeMillis()
-
-            if (currentTime < lastUpdateTime + YT_DLP_UPDATE_INTERVAL.getLong()) {
-                return@LaunchedEffect
-            }
-
-            runCatching {
-                Downloader.updateState(state = Downloader.State.Updating)
-                withContext(Dispatchers.IO) {
-                    UpdateUtil.updateYtDlp()
-                }
-            }.onFailure {
-                it.printStackTrace()
-            }
-            Downloader.updateState(state = Downloader.State.Idle)
+            UpdateUtil.updateYtDlpIfDue()
         }
 
         LaunchedEffect(Unit) {
@@ -321,10 +283,8 @@ fun NavGraphBuilder.settingsGraph(
             AboutPage(
                 onNavigateBack = onNavigateBack,
                 onNavigateToCreditsPage = { onNavigateTo(Route.CREDITS) },
-                onNavigateToUpdatePage = { onNavigateTo(Route.AUTO_UPDATE) },
-                onNavigateToDonatePage = { onNavigateTo(Route.DONATE) })
+                onNavigateToUpdatePage = { onNavigateTo(Route.AUTO_UPDATE) })
         }
-        animatedComposable(Route.DONATE) { DonatePage(onNavigateBack) }
         animatedComposable(Route.CREDITS) { CreditsPage(onNavigateBack) }
         animatedComposable(Route.AUTO_UPDATE) { UpdatePage(onNavigateBack) }
         animatedComposable(Route.APPEARANCE) {

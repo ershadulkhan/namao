@@ -25,6 +25,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import com.junkfood.seal.R
 import com.junkfood.seal.ui.common.AsyncImageImpl
 import com.junkfood.seal.ui.common.LocalWindowWidthState
+import com.junkfood.seal.util.connectWithDelimiter
+import com.junkfood.seal.util.toDateText
 import com.junkfood.seal.util.toFileSizeText
 
 private const val AUDIO_REGEX = "\\.(mp3|aac|opus|m4a|flac|wav)"
@@ -53,7 +56,7 @@ fun MediaListItemPreview() {
                 title = stringResource(id = R.string.video_title_sample_text),
                 author = stringResource(
                     id = (R.string.video_creator_sample_text)
-                ), videoFileSize = 5678 * 1024 * 1024L
+                ), videoFileSize = 5678 * 1024 * 1024L, extractor = "Instagram", downloadTime = 1L
             )
         }
     }
@@ -69,6 +72,8 @@ fun MediaListItem(
     videoPath: String = "",
     videoUrl: String = "",
     videoFileSize: Long = 0L,
+    extractor: String = "",
+    downloadTime: Long = 0L,
     isSelectEnabled: () -> Boolean = { false },
     isSelected: () -> Boolean = { false },
     onSelect: () -> Unit = {},
@@ -153,15 +158,24 @@ fun MediaListItem(
                 )
                 Text(
                     modifier = Modifier.padding(top = 3.dp),
-                    text = if (isFileAvailable) fileSizeText else stringResource(
-                        R.string.unavailable
+                    text = connectWithDelimiter(
+                        if (isFileAvailable) fileSizeText else stringResource(R.string.unavailable),
+                        extractor,
+                        delimiter = " · "
                     ),
                     style = MaterialTheme.typography.labelSmall,
                     color = with(MaterialTheme.colorScheme) { if (isFileAvailable) onSurfaceVariant else error },
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-
-
+                if (downloadTime != 0L) Text(
+                    modifier = Modifier.padding(top = 3.dp, end = 24.dp),
+                    text = remember(downloadTime) { downloadTime.toDateText() },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
         AnimatedVisibility(

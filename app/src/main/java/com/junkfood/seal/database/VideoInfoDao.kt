@@ -45,8 +45,9 @@ interface VideoInfoDao {
         videoInfo: DownloadedVideoInfo,
         path: String = videoInfo.videoPath
     ) {
-        if (getInfoByPath(path) == null)
-            insert(videoInfo)
+        // Downloaded again: keep one entry, with the new date
+        deleteInfoByPath(path)
+        insert(videoInfo)
     }
 
     @Delete

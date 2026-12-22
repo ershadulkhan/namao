@@ -502,6 +502,8 @@ fun VideoListPage(
                                 videoPath = videoPath,
                                 videoFileSize = fileSizeMap.getOrElse(id) { 0L },
                                 videoUrl = videoUrl,
+                                extractor = extractor,
+                                downloadTime = downloadTime,
                                 isSelectEnabled = { isSelectEnabled },
                                 isSelected = { selectedItemIds.contains(id) },
                                 onSelect = {

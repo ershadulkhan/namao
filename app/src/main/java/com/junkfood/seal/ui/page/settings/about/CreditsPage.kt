@@ -43,7 +43,7 @@ const val ytdlpUrl = "https://github.com/yt-dlp/yt-dlp"
 const val readYou = "https://github.com/Ashinch/ReadYou"
 const val musicYou = "https://github.com/Kyant0/MusicYou"
 const val dvd = "https://github.com/yausername/dvd"
-const val icons8 = "https://icons8.com/"
+const val seal = "https://github.com/JunkFood02/Seal"
 const val materialIcon = "https://fonts.google.com/icons"
 const val materialColor = "https://github.com/material-foundation/material-color-utilities"
 const val monet = "https://github.com/Kyant0/Monet"
@@ -69,6 +69,7 @@ fun CreditsPage(onNavigateBack: () -> Unit) {
     )
 
     val creditsList = listOf(
+        Credit("Seal", GPL_V3, seal),
         Credit("Android Jetpack", APACHE_V2, jetpack),
         Credit("Kotlin", APACHE_V2, kotlin),
         Credit("youtubedl-android", GPL_V3, youtubedlAndroidUrl),
@@ -88,8 +89,7 @@ fun CreditsPage(onNavigateBack: () -> Unit) {
         Credit("OkHttp", APACHE_V2, okhttp),
         Credit("Android SVG", APACHE_V2, androidSvg),
         Credit("material-motion-compose", APACHE_V2, materialMotionCompose),
-        Credit("unDraw", null, unDraw),
-        Credit("App icon by Icons8", "Universal Multimedia Licensing Agreement for Icons8", icons8)
+        Credit("unDraw", null, unDraw)
     )
     val uriHandler = LocalUriHandler.current
     fun openUrl(url: String) {

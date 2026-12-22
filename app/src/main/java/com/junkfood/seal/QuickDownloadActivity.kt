@@ -100,11 +100,13 @@ class QuickDownloadActivity : ComponentActivity() {
 
         if (url.isEmpty()) {
             finish()
+            return
         }
 
         if (!isDialogEnabled) {
             onDownloadStarted(CUSTOM_COMMAND.getBoolean())
             this.finish()
+            return
         }
 
         setContent {

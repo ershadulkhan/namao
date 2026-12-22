@@ -52,6 +52,8 @@ import com.junkfood.seal.ui.component.SealModalBottomSheetM2
 import com.junkfood.seal.ui.theme.SealTheme
 import com.junkfood.seal.util.FileUtil
 import com.junkfood.seal.util.ToastUtil
+import com.junkfood.seal.util.connectWithDelimiter
+import com.junkfood.seal.util.toDateText
 
 @Composable
 fun VideoDetailDrawer(
@@ -89,6 +91,11 @@ fun VideoDetailDrawer(
             title = videoTitle,
             author = videoAuthor,
             url = videoUrl,
+            source = connectWithDelimiter(
+                extractor,
+                if (downloadTime != 0L) downloadTime.toDateText() else null,
+                delimiter = " · "
+            ),
             isFileAvailable = isFileAvailable,
             onReDownload = onReDownload,
             onDismissRequest = onDismissRequest,
@@ -131,6 +138,7 @@ fun VideoDetailDrawerImpl(
     title: String = stringResource(id = R.string.video_title_sample_text),
     author: String = stringResource(id = R.string.video_creator_sample_text),
     url: String = "https://www.example.com",
+    source: String = "",
     onDismissRequest: () -> Unit = {},
     isFileAvailable: Boolean = true,
     onReDownload: (() -> Unit) = {},
@@ -168,6 +176,12 @@ fun VideoDetailDrawerImpl(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                if (source.isNotEmpty()) Text(
+                    modifier = Modifier.padding(vertical = 6.dp),
+                    text = source,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             Row(
                 modifier = Modifier

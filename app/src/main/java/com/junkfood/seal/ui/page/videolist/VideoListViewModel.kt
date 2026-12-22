@@ -63,11 +63,11 @@ class VideoListViewModel @Inject constructor() : ViewModel() {
         }
     }
 
-    val fileSizeMapFlow = videoListFlow.flowOn(Dispatchers.IO).map { list ->
+    val fileSizeMapFlow = videoListFlow.map { list ->
         list.associate {
             it.id to it.videoPath.getFileSize()
         }
-    }
+    }.flowOn(Dispatchers.IO)
 
 
     fun clickVideoFilter() {

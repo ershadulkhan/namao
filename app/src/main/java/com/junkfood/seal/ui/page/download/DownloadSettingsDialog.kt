@@ -205,13 +205,11 @@ fun DownloadSettingDialog(
     }
 
     val updatePreferences = {
-        scope.launch {
-            PreferenceUtil.updateValue(EXTRACT_AUDIO, type == DownloadType.Audio)
-            PreferenceUtil.updateValue(THUMBNAIL, thumbnail)
-            PreferenceUtil.updateValue(CUSTOM_COMMAND, type == DownloadType.Command)
-            PreferenceUtil.updateValue(PLAYLIST, playlist)
-            PreferenceUtil.updateValue(SUBTITLE, subtitle)
-        }
+        PreferenceUtil.updateValue(EXTRACT_AUDIO, type == DownloadType.Audio)
+        PreferenceUtil.updateValue(THUMBNAIL, thumbnail)
+        PreferenceUtil.updateValue(CUSTOM_COMMAND, type == DownloadType.Command)
+        PreferenceUtil.updateValue(PLAYLIST, playlist)
+        PreferenceUtil.updateValue(SUBTITLE, subtitle)
     }
 
     val downloadButtonCallback = {

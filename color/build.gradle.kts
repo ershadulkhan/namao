@@ -3,25 +3,17 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-java {
-    sourceCompatibility = JavaVersion.VERSION_1_8
-    targetCompatibility = JavaVersion.VERSION_1_8
-}
 kotlin {
-    jvmToolchain(8)
+    jvmToolchain(17)
 }
 android {
     compileSdk = 34
     defaultConfig {
-        minSdk = 21
+        minSdk = 26
     }
     namespace = "com.junkfood.seal.color"
     composeOptions {
         kotlinCompilerExtensionVersion = libs.versions.androidxComposeCompiler.get()
-    }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_1_8
-        sourceCompatibility = JavaVersion.VERSION_1_8
     }
     buildFeatures {
         compose = true

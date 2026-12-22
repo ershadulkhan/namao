@@ -53,8 +53,8 @@ sealed class Version(
 
 val currentVersion: Version = Version.Stable(
     versionMajor = 1,
-    versionMinor = 13,
-    versionPatch = 1,
+    versionMinor = 0,
+    versionPatch = 0,
 )
 
 val keystorePropertiesFile: File = rootProject.file("keystore.properties")
@@ -84,18 +84,18 @@ android {
 
 
     defaultConfig {
-        applicationId = "com.junkfood.seal"
-        minSdk = 21
+        applicationId = "app.namao"
+        minSdk = 26
         targetSdk = 34
-        versionCode = 11310
+        versionCode = 10000
 
         if (splitApks) {
             splits {
                 abi {
                     isEnable = true
                     reset()
-                    include("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
-                    isUniversalApk = true
+                    include("arm64-v8a")
+                    isUniversalApk = false
                 }
             }
         }
@@ -109,7 +109,7 @@ android {
             useSupportLibrary = true
         }
         ksp {
-            arg(RoomSchemaArgProvider(File(projectDir, "schemas")))
+            arg("room.schemaLocation", "$projectDir/schemas")
             arg("room.incremental", "true")
         }
         if (!splitApks) {
@@ -157,7 +157,7 @@ android {
             }
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
-            resValue("string", "app_name", "Seal Debug")
+            resValue("string", "app_name", "Namao Debug")
         }
     }
 
@@ -172,7 +172,7 @@ android {
     applicationVariants.all {
         outputs.all {
             (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
-                "Seal-${defaultConfig.versionName}-${name}.apk"
+                "Namao-${defaultConfig.versionName}-${name}.apk"
         }
     }
 
@@ -196,7 +196,7 @@ android {
 }
 
 kotlin {
-    jvmToolchain(11)
+    jvmToolchain(17)
 }
 
 dependencies {
@@ -253,15 +253,4 @@ dependencies {
     //UI debugging library for Jetpack Compose
     implementation(libs.androidx.compose.ui.tooling)
 
-}
-
-class RoomSchemaArgProvider(
-    @get:InputDirectory
-    @get:PathSensitive(PathSensitivity.RELATIVE)
-    val schemaDir: File
-) : CommandLineArgumentProvider {
-
-    override fun asArguments(): Iterable<String> {
-        return listOf("room.schemaLocation=${schemaDir.path}")
-    }
 }

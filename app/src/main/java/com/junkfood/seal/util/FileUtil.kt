@@ -31,7 +31,7 @@ import java.util.Date
 const val AUDIO_REGEX = "(mp3|aac|opus|m4a)$"
 const val THUMBNAIL_REGEX = "\\.(jpg|png)$"
 const val SUBTITLE_REGEX = "\\.(lrc|vtt|srt|ass|json3|srv.|ttml)$"
-private const val PRIVATE_DIRECTORY_SUFFIX = ".Seal"
+private const val PRIVATE_DIRECTORY_SUFFIX = ".Namao"
 
 object FileUtil {
     fun openFileFromResult(downloadResult: Result<List<String>>) {
@@ -132,6 +132,15 @@ object FileUtil {
             }
 
 
+    /** Adds the downloaded [paths], and the thumbnails and subtitles saved next to them, to the gallery */
+    fun scanFilesToMediaLibrary(paths: List<String>): List<String> = paths.onEach { path ->
+        val file = File(path)
+        val files = file.parentFile?.listFiles { f -> f.name.startsWith(file.nameWithoutExtension) }
+        MediaScannerConnection.scanFile(
+            context, files?.map { it.absolutePath }?.toTypedArray() ?: arrayOf(path), null, null
+        )
+    }
+
     fun scanDownloadDirectoryToMediaLibrary(downloadDir: String) =
         File(downloadDir).walkTopDown().filter { it.isFile }.map { it.absolutePath }.run {
             MediaScannerConnection.scanFile(
@@ -215,7 +224,7 @@ object FileUtil {
 
     internal fun getExternalDownloadDirectory() = File(
         Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-        "Seal"
+        "Namao"
     ).also { it.mkdir() }
 
     internal fun getExternalPrivateDownloadDirectory() = File(

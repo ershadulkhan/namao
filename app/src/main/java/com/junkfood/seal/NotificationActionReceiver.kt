@@ -6,9 +6,9 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import com.junkfood.seal.App.Companion.context
+import com.junkfood.seal.util.Engine
 import com.junkfood.seal.util.NotificationUtil
 import com.junkfood.seal.util.ToastUtil
-import com.yausername.youtubedl_android.YoutubeDL
 
 class NotificationActionReceiver : BroadcastReceiver() {
     companion object {
@@ -47,7 +47,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
     private fun cancelTask(taskId: String?, notificationId: Int) {
         if (taskId.isNullOrEmpty()) return
         NotificationUtil.cancelNotification(notificationId)
-        val result = YoutubeDL.getInstance().destroyProcessById(taskId)
+        val result = Engine.cancel(taskId)
         NotificationUtil.cancelNotification(notificationId)
         if (result) {
             Log.d(TAG, "Task (id:$taskId) was killed.")

@@ -10,8 +10,12 @@ import com.junkfood.seal.App
 import com.junkfood.seal.App.Companion.context
 import com.junkfood.seal.R
 import com.junkfood.seal.util.FileUtil.getFileProvider
+import com.junkfood.seal.util.PreferenceUtil.getBoolean
 import com.junkfood.seal.util.PreferenceUtil.getInt
+import com.junkfood.seal.util.PreferenceUtil.getLong
+import com.junkfood.seal.util.PreferenceUtil.getString
 import com.junkfood.seal.util.PreferenceUtil.updateLong
+import com.junkfood.seal.util.PreferenceUtil.updateString
 import com.yausername.youtubedl_android.YoutubeDL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -27,12 +31,13 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.ResponseBody
 import java.io.File
+import java.io.IOException
 import java.util.regex.Pattern
 
 object UpdateUtil {
 
-    private const val OWNER = "JunkFood02"
-    private const val REPO = "Seal"
+    private const val OWNER = "ershadulkhan"
+    private const val REPO = "namao"
     private const val ARM64 = "arm64-v8a"
     private const val ARM32 = "armeabi-v7a"
     private const val X86 = "x86"
@@ -48,32 +53,49 @@ object UpdateUtil {
         Request.Builder().url("https://api.github.com/repos/${OWNER}/${REPO}/releases")
             .build()
 
-    private const val ytdlpNightlyBuildRelease =
-        "https://api.github.com/repos/yt-dlp/yt-dlp-nightly-builds/releases/latest"
-
     private val jsonFormat = Json { ignoreUnknownKeys = true }
 
-    suspend fun updateYtDlp(): YoutubeDL.UpdateStatus? =
-        withContext(Dispatchers.IO) {
-            val channel = when (YT_DLP_UPDATE_CHANNEL.getInt()) {
-                YT_DLP_NIGHTLY -> YoutubeDL.UpdateChannel.NIGHTLY
-                else -> YoutubeDL.UpdateChannel.STABLE
-            }
+    private const val MIN_INTERVAL_AFTER_FAILURE = 6 * 3_600_000L
 
-            YoutubeDL.getInstance().updateYoutubeDL(
-                appContext = context,
-                updateChannel = channel
-            ).also {
-                if (it == YoutubeDL.UpdateStatus.DONE) {
-                    YoutubeDL.getInstance().version(context)?.let {
-                        PreferenceUtil.encodeString(YT_DLP_VERSION, it)
-                    }
-                }
-                val now = System.currentTimeMillis()
-                YT_DLP_UPDATE_TIME.updateLong(now)
-            }
+    suspend fun updateYtDlp() = withContext(Dispatchers.IO) { installLatestYtDlp() }
+
+    suspend fun updateYtDlpIfDue() {
+        if (!YT_DLP_AUTO_UPDATE.getBoolean() || !PreferenceUtil.isNetworkAvailableForDownload()) return
+        if (System.currentTimeMillis() < YT_DLP_UPDATE_TIME.getLong() + YT_DLP_UPDATE_INTERVAL.getLong()) return
+        runCatching { updateYtDlp() }.onFailure { it.printStackTrace() }
+    }
+
+    /** A site may have changed since the last update, so do not wait for the next scheduled one */
+    fun updateYtDlpAfterFailure() {
+        if (!YT_DLP_AUTO_UPDATE.getBoolean()) return
+        if (System.currentTimeMillis() < YT_DLP_UPDATE_TIME.getLong() + MIN_INTERVAL_AFTER_FAILURE) return
+        runCatching { installLatestYtDlp() }.onFailure { it.printStackTrace() }
+    }
+
+    @Synchronized
+    private fun installLatestYtDlp() {
+        val channel = when (YT_DLP_UPDATE_CHANNEL.getInt()) {
+            YT_DLP_NIGHTLY -> YoutubeDL.UpdateChannel.NIGHTLY
+            else -> YoutubeDL.UpdateChannel.STABLE
         }
+        val release = get(channel.apiUrl) { jsonFormat.decodeFromString<LatestRelease>(it.string()) }
+        val version = release.tagName ?: throw IOException("No yt-dlp release found")
+        if (version != YT_DLP_VERSION.getString()) {
+            val url = release.assets?.find { it.name == YoutubeDL.ytdlpBin }?.browserDownloadUrl
+                ?: throw IOException("No yt-dlp file in $version")
+            val file = File(context.cacheDir, "yt-dlp.new")
+            get(url) { body -> file.outputStream().use { body.byteStream().copyTo(it) } }
+            Engine.install(context, file)
+            YT_DLP_VERSION.updateString(version)
+        }
+        YT_DLP_UPDATE_TIME.updateLong(System.currentTimeMillis())
+    }
 
+    private fun <T> get(url: String, read: (ResponseBody) -> T): T =
+        client.newCall(Request.Builder().url(url).build()).execute().use {
+            if (!it.isSuccessful) throw IOException("HTTP ${it.code} for $url")
+            read(it.body)
+        }
 
     private suspend fun getLatestRelease(): LatestRelease =
         client.newCall(requestForReleases).execute().run {

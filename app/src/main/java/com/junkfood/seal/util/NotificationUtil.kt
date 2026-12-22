@@ -9,6 +9,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
@@ -21,7 +22,9 @@ import com.junkfood.seal.NotificationActionReceiver.Companion.ACTION_KEY
 import com.junkfood.seal.NotificationActionReceiver.Companion.ERROR_REPORT_KEY
 import com.junkfood.seal.NotificationActionReceiver.Companion.NOTIFICATION_ID_KEY
 import com.junkfood.seal.NotificationActionReceiver.Companion.TASK_ID_KEY
+import com.junkfood.seal.QuickDownloadActivity
 import com.junkfood.seal.R
+import java.util.concurrent.ConcurrentHashMap
 
 private const val TAG = "NotificationUtil"
 
@@ -63,6 +66,16 @@ object NotificationUtil {
         notificationManager.createNotificationChannel(serviceChannel)
     }
 
+    private val lastProgressTimes = ConcurrentHashMap<Int, Long>()
+
+    /** Above 5 updates a second Android drops notifications, the final one included */
+    private fun isTooSoon(notificationId: Int): Boolean {
+        val now = SystemClock.elapsedRealtime()
+        if (now - (lastProgressTimes[notificationId] ?: -1000L) < 1000L) return true
+        lastProgressTimes[notificationId] = now
+        return false
+    }
+
     fun notifyProgress(
         title: String,
         notificationId: Int = DEFAULT_NOTIFICATION_ID,
@@ -70,7 +83,7 @@ object NotificationUtil {
         taskId: String? = null,
         text: String? = null
     ) {
-        if (!PreferenceUtil.getValue(NOTIFICATION)) return
+        if (!PreferenceUtil.getValue(NOTIFICATION) || isTooSoon(notificationId)) return
         val pendingIntent = taskId?.let {
             Intent(context.applicationContext, NotificationActionReceiver::class.java)
                 .putExtra(TASK_ID_KEY, taskId)
@@ -170,6 +183,7 @@ object NotificationUtil {
         title: String = context.getString(R.string.download_error_msg),
         notificationId: Int,
         error: String,
+        url: String? = null,
     ) {
         if (!PreferenceUtil.getValue(NOTIFICATION)) return
 
@@ -187,17 +201,36 @@ object NotificationUtil {
         )
         NotificationCompat.Builder(context, CHANNEL_ID).setSmallIcon(R.drawable.ic_stat_seal)
             .setContentTitle(title)
-            .setContentText(error)
+            // yt-dlp prints its warnings first
+            .setContentText(error.lines().firstOrNull { it.startsWith("ERROR") } ?: error)
             .setOngoing(false)
             .addAction(
                 R.drawable.outline_content_copy_24,
                 context.getString(R.string.copy_error_report),
                 pendingIntent
             ).run {
+                url?.let {
+                    addAction(
+                        R.drawable.outline_content_copy_24,
+                        context.getString(R.string.redownload),
+                        makeDownloadAgainIntent(it, notificationId)
+                    )
+                }
                 notificationManager.cancel(notificationId)
                 notificationManager.notify(notificationId, build())
             }
     }
+
+    private fun makeDownloadAgainIntent(url: String, notificationId: Int) =
+        PendingIntent.getActivity(
+            context,
+            notificationId,
+            Intent(context, QuickDownloadActivity::class.java)
+                .setAction(Intent.ACTION_SEND)
+                .putExtra(Intent.EXTRA_TEXT, url)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
 
     fun makeNotificationForCustomCommand(
         notificationId: Int,
@@ -207,7 +240,7 @@ object NotificationUtil {
         templateName: String,
         taskUrl: String
     ) {
-        if (!PreferenceUtil.getValue(NOTIFICATION)) return
+        if (!PreferenceUtil.getValue(NOTIFICATION) || isTooSoon(notificationId)) return
 
         val intent = Intent(context.applicationContext, NotificationActionReceiver::class.java)
             .putExtra(TASK_ID_KEY, taskId)
@@ -234,6 +267,12 @@ object NotificationUtil {
             .run {
                 notificationManager.notify(notificationId, build())
             }
+    }
+
+    /** Progress left behind when the system killed the app; nothing is running yet at startup */
+    fun cancelInterruptedNotifications() {
+        notificationManager.activeNotifications.filter { it.isOngoing }
+            .forEach { notificationManager.cancel(it.id) }
     }
 
     fun cancelAllNotifications() {
