@@ -54,7 +54,7 @@ sealed class Version(
 val currentVersion: Version = Version.Stable(
     versionMajor = 1,
     versionMinor = 0,
-    versionPatch = 0,
+    versionPatch = 1,
 )
 
 val keystorePropertiesFile: File = rootProject.file("keystore.properties")
@@ -84,10 +84,11 @@ android {
 
 
     defaultConfig {
+        // The app was first released as Namao; a new id would not update it in place
         applicationId = "app.namao"
         minSdk = 26
         targetSdk = 34
-        versionCode = 10000
+        versionCode = 10010
 
         if (splitApks) {
             splits {
@@ -157,7 +158,7 @@ android {
             }
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
-            resValue("string", "app_name", "Namao Debug")
+            resValue("string", "app_name", "Saves Debug")
         }
     }
 
@@ -172,7 +173,7 @@ android {
     applicationVariants.all {
         outputs.all {
             (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
-                "Namao-${defaultConfig.versionName}-${name}.apk"
+                "Saves-${defaultConfig.versionName}-${name}.apk"
         }
     }
 

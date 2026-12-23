@@ -16,6 +16,6 @@ dependencyResolutionManagement {
         maven ("https://jitpack.io")
     }
 }
-rootProject.name = "Namao"
+rootProject.name = "Saves"
 include (":app")
 include(":color")

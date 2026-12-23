@@ -37,7 +37,7 @@ import java.util.regex.Pattern
 object UpdateUtil {
 
     private const val OWNER = "ershadulkhan"
-    private const val REPO = "namao"
+    private const val REPO = "saves"
     private const val ARM64 = "arm64-v8a"
     private const val ARM32 = "armeabi-v7a"
     private const val X86 = "x86"

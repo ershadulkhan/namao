@@ -54,9 +54,9 @@ import com.junkfood.seal.util.AUTO_UPDATE
 import com.junkfood.seal.util.PreferenceUtil
 import com.junkfood.seal.util.ToastUtil
 
-private const val releaseURL = "https://github.com/ershadulkhan/namao/releases"
-private const val repoUrl = "https://github.com/ershadulkhan/namao"
-private const val githubIssueUrl = "https://github.com/ershadulkhan/namao/issues"
+private const val releaseURL = "https://github.com/ershadulkhan/saves/releases"
+private const val repoUrl = "https://github.com/ershadulkhan/saves"
+private const val githubIssueUrl = "https://github.com/ershadulkhan/saves/issues"
 private const val sealUrl = "https://github.com/JunkFood02/Seal"
 private const val TAG = "AboutPage"
 
@@ -187,7 +187,7 @@ fun AutoUpdateUnavailableDialog(onDismissRequest: () -> Unit = {}) {
         val startIndex = text.indexOf(hyperLinkText)
         val endIndex = startIndex + hyperLinkText.length
         addUrlAnnotation(
-            UrlAnnotation("https://github.com/ershadulkhan/namao/releases/latest"),
+            UrlAnnotation("https://github.com/ershadulkhan/saves/releases/latest"),
             start = startIndex,
             end = endIndex
         )

@@ -1,20 +1,20 @@
-# Namao · নামাও
+# Saves
 
 Share a link once, and the video is saved. An Android app for downloading video and audio from Instagram, YouTube, Facebook, LinkedIn, X and [many other sites](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md).
 
-Namao is a fork of [Seal](https://github.com/JunkFood02/Seal) 1.13.1 by JunkFood02 and its contributors. The design and nearly all of the code are theirs. Namao is not made or supported by them.
+Saves is a fork of [Seal](https://github.com/JunkFood02/Seal) 1.13.1 by JunkFood02 and its contributors. The design and nearly all of the code are theirs. Saves is not made or supported by them.
 
 ## Install
 
-Download the APK from [Releases](https://github.com/ershadulkhan/namao/releases/latest). It needs Android 8.0 or newer on a 64-bit ARM phone (`arm64-v8a`).
+Download the APK from [Releases](https://github.com/ershadulkhan/saves/releases/latest). It needs Android 8.0 or newer on a 64-bit ARM phone (`arm64-v8a`).
 
-It installs next to Seal and does not touch it. To bring your history along, use *Downloads → ⋮ → Export* in Seal, then *Import* in Namao.
+It installs next to Seal and does not touch it. To bring your history along, use *Downloads → ⋮ → Export* in Seal, then *Import* in Saves.
 
 ## What is different from Seal
 
 **One share is enough**
 - The page is read once. Seal reads it again for the download, so each video has two chances to fail.
-- If something fails in passing, such as a rate limit or a lost connection, Namao tries up to four times, with longer pauses in between.
+- If something fails in passing, such as a rate limit or a lost connection, Saves tries up to four times, with longer pauses in between.
 - Sharing while the app is closed waits for yt-dlp to finish starting.
 - A notification shows from the first second, and a failed link gets a *Redownload* button.
 - yt-dlp is checked for updates daily, also if you only ever share, and right after a failure. It is never replaced in the middle of a download.
