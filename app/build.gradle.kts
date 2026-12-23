@@ -54,7 +54,7 @@ sealed class Version(
 val currentVersion: Version = Version.Stable(
     versionMajor = 1,
     versionMinor = 1,
-    versionPatch = 4,
+    versionPatch = 5,
 )
 
 val keystorePropertiesFile: File = rootProject.file("keystore.properties")
@@ -87,7 +87,7 @@ android {
         applicationId = "app.saves"
         minSdk = 26
         targetSdk = 34
-        versionCode = 10140
+        versionCode = 10150
 
         if (splitApks) {
             splits {

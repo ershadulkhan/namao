@@ -199,7 +199,7 @@ fun VideoListPage(
                     onClick = { viewModel.clickVideoFilter() },
                     label = stringResource(id = R.string.video),
                 )
-                if (filterSet.size > 1) {
+                if (filterSet.isNotEmpty()) {
                     VerticalDivider(
                         modifier = Modifier
                             .padding(horizontal = 6.dp)
