@@ -11,6 +11,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -34,6 +37,7 @@ import kotlinx.coroutines.runBlocking
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
     private val downloadViewModel: DownloadViewModel by viewModels()
+    private var linkBehindLogin by mutableStateOf("")
 
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -69,7 +73,9 @@ class MainActivity : AppCompatActivity() {
                     HomeEntry(
                         downloadViewModel = downloadViewModel,
                         cookiesViewModel = cookiesViewModel,
-                        isUrlShared = isUrlSharingTriggered
+                        isUrlShared = isUrlSharingTriggered,
+                        linkBehindLogin = linkBehindLogin,
+                        onLoginOpened = { linkBehindLogin = "" }
                     )
                 }
             }
@@ -87,6 +93,11 @@ class MainActivity : AppCompatActivity() {
         Log.d(TAG, "handleShareIntent: $intent")
 
         when (intent.action) {
+            ACTION_LOGIN -> intent.getStringExtra(Intent.EXTRA_TEXT)?.let {
+                intent.removeExtra(Intent.EXTRA_TEXT)
+                linkBehindLogin = it
+            }
+
             Intent.ACTION_VIEW -> {
                 intent.dataString?.let {
                     sharedUrl = it
@@ -111,6 +122,7 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val TAG = "MainActivity"
+        const val ACTION_LOGIN = "login"
         private var sharedUrl = ""
 
     }

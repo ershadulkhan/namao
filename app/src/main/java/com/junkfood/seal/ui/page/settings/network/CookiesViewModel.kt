@@ -2,11 +2,22 @@ package com.junkfood.seal.ui.page.settings.network
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.junkfood.seal.App.Companion.context
+import com.junkfood.seal.Downloader
 import com.junkfood.seal.database.objects.CookieProfile
+import com.junkfood.seal.util.COOKIES
 import com.junkfood.seal.util.DatabaseUtil
+import com.junkfood.seal.util.DownloadUtil
+import com.junkfood.seal.util.DownloadUtil.toCookiesFileContent
+import com.junkfood.seal.util.FileUtil
+import com.junkfood.seal.util.FileUtil.getCookiesFile
+import com.junkfood.seal.util.PreferenceUtil.updateBoolean
+import com.junkfood.seal.util.isLoggedIn
+import com.junkfood.seal.util.loginDomain
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -29,6 +40,32 @@ class CookiesViewModel : ViewModel() {
 
     private val mutableStateFlow = MutableStateFlow(ViewState())
     val stateFlow = mutableStateFlow.asStateFlow()
+
+    private var linkBehindLogin: String? = null
+
+    /** Shows the site of a link that could not be downloaded without an account */
+    fun startLogin(link: String) {
+        linkBehindLogin = link
+        updateUrl("https://${loginDomain(link)}")
+    }
+
+    /** The browser page was closed: with an account signed in, use it and download the link again */
+    fun finishLogin() {
+        val link = linkBehindLogin ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            val cookies = DownloadUtil.getCookieListFromDatabase().getOrNull() ?: return@launch
+            val domain = loginDomain(link)
+            if (!isLoggedIn(domain, cookies.map { it.domain to it.name })) return@launch
+            linkBehindLogin = null
+            FileUtil.writeContentToFile(cookies.toCookiesFileContent(), context.getCookiesFile())
+            val site = "https://$domain"
+            if (cookiesFlow.first().none { it.url == site }) DatabaseUtil.insertCookieProfile(
+                CookieProfile(id = NEW_PROFILE_ID, url = site, content = "")
+            )
+            COOKIES.updateBoolean(true)
+            Downloader.quickDownload(link)
+        }
+    }
 
     fun showEditCookieDialog(
         cookieProfile: CookieProfile = CookieProfile(

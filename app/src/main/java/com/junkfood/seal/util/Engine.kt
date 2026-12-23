@@ -28,6 +28,14 @@ object Engine {
     @Volatile
     private var initError: Throwable? = null
     private val lock = ReentrantReadWriteLock()
+
+    /**
+     * Providers share one IPv4 address between many homes, and YouTube takes such an address for a
+     * bot. An IPv6 address is one's own. The download has to use the address the link was made for,
+     * so this stays on once it was needed.
+     */
+    @Volatile
+    private var youtubeOverIpv6 = false
     private val canceledIds: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     fun init(context: Context) {
@@ -58,23 +66,40 @@ object Engine {
         initError?.let { throw YoutubeDLException("yt-dlp failed to start", it) }
         processId?.let { canceledIds.remove(it) }
 
+        val isYoutube = loginDomain(request.buildCommand().last()) == "youtube.com"
+        var triedIpv6 = false
         var attempt = 1
         while (true) {
+            val overIpv6 = isYoutube && youtubeOverIpv6
             try {
+                val attemptRequest = if (attempt == 1) firstRequest else request
                 return lock.read {
-                    YoutubeDL.execute(if (attempt == 1) firstRequest else request, processId, callback)
+                    YoutubeDL.execute(
+                        if (overIpv6) attemptRequest.overIpv6() else attemptRequest, processId, callback
+                    )
                 }
             } catch (e: YoutubeDLException) {
                 val message = e.message.orEmpty()
                 val shortcutFailed = attempt == 1 && firstRequest !== request
                 if (attempt >= maxAttempts || (isPermanentError(message) && !shortcutFailed)) throw e
-                if (attempt == 1 && !isNetworkError(message)) UpdateUtil.updateYtDlpAfterFailure()
-                Thread.sleep(RETRY_DELAYS[attempt - 1])
+                // Without IPv6 on this network that one attempt fails, and the rest go the usual way
+                val switchToIpv6 = isYoutube && !overIpv6 && !triedIpv6 && isBotCheck(message)
+                if (isYoutube) youtubeOverIpv6 = switchToIpv6
+                if (switchToIpv6) {
+                    triedIpv6 = true
+                } else {
+                    if (attempt == 1 && !isNetworkError(message)) UpdateUtil.updateYtDlpAfterFailure()
+                    Thread.sleep(RETRY_DELAYS[attempt - 1])
+                }
                 if (processId != null && canceledIds.remove(processId)) throw YoutubeDL.CanceledException()
                 attempt++
             }
         }
     }
+
+    /** In front, so that the user's own "Force IPv4" setting still wins */
+    private fun YoutubeDLRequest.overIpv6() =
+        YoutubeDLRequest(emptyList()).addCommands(listOf("--force-ipv6") + buildCommand())
 
     /** @return whether a running process was stopped; a task waiting for its next attempt stops too */
     fun cancel(processId: String): Boolean {
@@ -112,6 +137,7 @@ private val permanentErrors = listOf(
     "confirm your age",
     "No space left on device",
     "Permission denied",
+    "Operation not permitted",
 )
 
 private val networkErrors = listOf(
@@ -124,9 +150,18 @@ private val networkErrors = listOf(
     "Unable to connect",
 )
 
+/**
+ * The same video was saved before this app was (re)installed. Android keeps that file from us, so
+ * neither yt-dlp nor ffmpeg can read or replace it.
+ */
+internal fun isForeignFileError(message: String) =
+    message.contains("Permission denied") || message.contains("Operation not permitted")
+
 /** Trying again cannot help. Login and rate-limit errors are left out, Instagram returns those at random. */
 internal fun isPermanentError(message: String) =
     permanentErrors.any { message.contains(it, ignoreCase = true) }
+
+internal fun isBotCheck(message: String) = message.contains("not a bot")
 
 internal fun isNetworkError(message: String) =
     networkErrors.any { message.contains(it, ignoreCase = true) }

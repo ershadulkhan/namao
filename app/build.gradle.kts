@@ -53,8 +53,8 @@ sealed class Version(
 
 val currentVersion: Version = Version.Stable(
     versionMajor = 1,
-    versionMinor = 0,
-    versionPatch = 1,
+    versionMinor = 1,
+    versionPatch = 0,
 )
 
 val keystorePropertiesFile: File = rootProject.file("keystore.properties")
@@ -84,11 +84,10 @@ android {
 
 
     defaultConfig {
-        // The app was first released as Namao; a new id would not update it in place
-        applicationId = "app.namao"
+        applicationId = "app.saves"
         minSdk = 26
         targetSdk = 34
-        versionCode = 10010
+        versionCode = 10100
 
         if (splitApks) {
             splits {

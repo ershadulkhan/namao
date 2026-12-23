@@ -15,6 +15,7 @@ import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE
 import com.junkfood.seal.App.Companion.context
+import com.junkfood.seal.MainActivity
 import com.junkfood.seal.NotificationActionReceiver
 import com.junkfood.seal.NotificationActionReceiver.Companion.ACTION_CANCEL_TASK
 import com.junkfood.seal.NotificationActionReceiver.Companion.ACTION_ERROR_REPORT
@@ -186,6 +187,7 @@ object NotificationUtil {
         url: String? = null,
     ) {
         if (!PreferenceUtil.getValue(NOTIFICATION)) return
+        val behindLogin = url != null && needsLogin(error)
 
         val intent = Intent()
             .setClass(context, NotificationActionReceiver::class.java)
@@ -202,7 +204,10 @@ object NotificationUtil {
         NotificationCompat.Builder(context, CHANNEL_ID).setSmallIcon(R.drawable.ic_stat_seal)
             .setContentTitle(title)
             // yt-dlp prints its warnings first
-            .setContentText(error.lines().firstOrNull { it.startsWith("ERROR") } ?: error)
+            .setContentText(
+                if (behindLogin) context.getString(R.string.login_needed)
+                else error.lines().firstOrNull { it.startsWith("ERROR") } ?: error
+            )
             .setOngoing(false)
             .addAction(
                 R.drawable.outline_content_copy_24,
@@ -215,11 +220,30 @@ object NotificationUtil {
                         context.getString(R.string.redownload),
                         makeDownloadAgainIntent(it, notificationId)
                     )
+                    if (behindLogin) {
+                        val loginIntent = makeLoginIntent(it, notificationId)
+                        setContentIntent(loginIntent)
+                        addAction(
+                            R.drawable.outline_content_copy_24,
+                            context.getString(R.string.log_in),
+                            loginIntent
+                        )
+                    }
                 }
                 notificationManager.cancel(notificationId)
                 notificationManager.notify(notificationId, build())
             }
     }
+
+    private fun makeLoginIntent(url: String, notificationId: Int) =
+        PendingIntent.getActivity(
+            context,
+            notificationId,
+            Intent(context, MainActivity::class.java)
+                .setAction(MainActivity.ACTION_LOGIN)
+                .putExtra(Intent.EXTRA_TEXT, url),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
 
     private fun makeDownloadAgainIntent(url: String, notificationId: Int) =
         PendingIntent.getActivity(

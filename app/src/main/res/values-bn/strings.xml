@@ -406,4 +406,6 @@
     <string name="cookies_in_database">%2$dটি ওয়েবসাইট থেকে মোট %1$dটি কুকি</string>
     <string name="every_month">প্রতি মাসে</string>
     <string name="every_week">প্রতি সপ্তাহে</string>
+    <string name="log_in">লগ ইন করুন</string>
+    <string name="login_needed">এটা নামাতে সাইটটি লগ ইন চাইছে</string>
 </resources>

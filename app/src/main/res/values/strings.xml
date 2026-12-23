@@ -457,4 +457,6 @@
         <item quantity="one">%d item</item>
         <item quantity="other">%d items</item>
     </plurals>
+    <string name="log_in">Log in</string>
+    <string name="login_needed">The site wants you to log in to get this</string>
 </resources>

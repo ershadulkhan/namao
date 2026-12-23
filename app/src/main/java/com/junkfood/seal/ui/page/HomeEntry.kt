@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -80,7 +81,9 @@ private const val TAG = "HomeEntry"
 fun HomeEntry(
     downloadViewModel: DownloadViewModel,
     cookiesViewModel: CookiesViewModel,
-    isUrlShared: Boolean
+    isUrlShared: Boolean,
+    linkBehindLogin: String,
+    onLoginOpened: () -> Unit
 ) {
     val navController = rememberNavController()
     val context = LocalContext.current
@@ -193,6 +196,13 @@ fun HomeEntry(
                 }
             )
 
+        }
+
+        LaunchedEffect(linkBehindLogin) {
+            if (linkBehindLogin.isEmpty()) return@LaunchedEffect
+            cookiesViewModel.startLogin(linkBehindLogin)
+            navController.navigate(Route.COOKIE_GENERATOR_WEBVIEW) { launchSingleTop = true }
+            onLoginOpened()
         }
 
         WelcomeDialog {
@@ -324,10 +334,13 @@ fun NavGraphBuilder.settingsGraph(
         animatedComposable(
             Route.COOKIE_GENERATOR_WEBVIEW
         ) {
-            WebViewPage(cookiesViewModel) {
-                onNavigateBack()
-                CookieManager.getInstance().flush()
+            DisposableEffect(Unit) {
+                onDispose {
+                    CookieManager.getInstance().flush()
+                    cookiesViewModel.finishLogin()
+                }
             }
+            WebViewPage(cookiesViewModel) { onNavigateBack() }
         }
     }
 }

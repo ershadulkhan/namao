@@ -10,12 +10,16 @@ Download the APK from [Releases](https://github.com/ershadulkhan/saves/releases/
 
 It installs next to Seal and does not touch it. To bring your history along, use *Downloads → ⋮ → Export* in Seal, then *Import* in Saves.
 
+Versions before 1.1.0 had a different app ID, so 1.1.0 installs next to them as well. Move your history the same way, then uninstall the old one.
+
 ## What is different from Seal
 
 **One share is enough**
 - The page is read once. Seal reads it again for the download, so each video has two chances to fail.
 - If something fails in passing, such as a rate limit or a lost connection, Saves tries up to four times, with longer pauses in between.
 - Sharing while the app is closed waits for yt-dlp to finish starting.
+- If YouTube takes your internet connection for a bot, Saves switches to IPv6 where the network has it.
+- If a post needs a login, the notification opens that site's login page. Once you are logged in, the download starts by itself.
 - A notification shows from the first second, and a failed link gets a *Redownload* button.
 - yt-dlp is checked for updates daily, also if you only ever share, and right after a failure. It is never replaced in the middle of a download.
 
@@ -38,7 +42,7 @@ yt-dlp itself is in `app/src/main/res/raw/ytdlp`, an unchanged copy of the offic
 
 ## Good to know
 
-Private posts need your own login: *Settings → Network → Cookies*. Download only what you have the right to keep.
+Private posts need your own login: press *Log in* in the notification, or use *Settings → Network → Cookies*. Download only what you have the right to keep.
 
 ## License
 

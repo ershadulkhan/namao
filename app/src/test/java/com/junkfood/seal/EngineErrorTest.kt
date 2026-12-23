@@ -1,5 +1,6 @@
 package com.junkfood.seal
 
+import com.junkfood.seal.util.isBotCheck
 import com.junkfood.seal.util.isNetworkError
 import com.junkfood.seal.util.isPermanentError
 import org.junit.Assert.assertFalse
@@ -18,6 +19,13 @@ class EngineErrorTest {
             assertFalse(it, isPermanentError(it))
             assertFalse(it, isNetworkError(it))
         }
+    }
+
+    @Test
+    fun youtubeBotCheckIsRecognizedAndTriedAgain() {
+        val error = "ERROR: [youtube] a: Sign in to confirm you\u2019re not a bot. Use --cookies"
+        assertTrue(isBotCheck(error))
+        assertFalse(isPermanentError(error))
     }
 
     @Test

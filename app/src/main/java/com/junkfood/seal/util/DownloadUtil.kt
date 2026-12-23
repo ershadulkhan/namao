@@ -68,6 +68,7 @@ object DownloadUtil {
     const val BASENAME = "%(title).200B"
 
     const val EXTENSION = ".%(ext)s"
+    private const val SECOND_FILE = " (2)"
 
     private const val ID = "[%(id)s]"
 
@@ -686,6 +687,13 @@ object DownloadUtil {
                 finishedPaths.delete()
                 infoJson?.delete()
             }.onFailure { th ->
+                val secondTemplate = outputTemplate.replace(EXTENSION, SECOND_FILE + EXTENSION)
+                if (isForeignFileError(th.message.orEmpty()) && SECOND_FILE !in outputTemplate
+                    && secondTemplate != outputTemplate
+                ) return downloadVideo(
+                    videoInfo, playlistUrl, playlistItem, taskId,
+                    copy(outputTemplate = secondTemplate), progressCallback
+                )
                 return if (sponsorBlock && th.message?.contains("Unable to communicate with SponsorBlock API") == true) {
                     th.printStackTrace()
                     onFinishDownloading(
