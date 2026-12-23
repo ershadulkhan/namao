@@ -1,10 +1,13 @@
 package com.junkfood.seal.ui.component
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Clear
@@ -16,6 +19,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SelectableChipColors
@@ -24,7 +28,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -161,6 +167,30 @@ fun VideoFilterChip(
         },
         leadingIcon = { leadingIcon?.let { Icon(imageVector = it, contentDescription = null) } }
     )
+}
+
+@Composable
+fun RoundImageFilter(
+    selected: Boolean,
+    onClick: () -> Unit,
+    label: String,
+    image: ImageBitmap,
+) {
+    IconToggleButton(checked = selected, onCheckedChange = { onClick() }) {
+        Image(
+            bitmap = image,
+            contentDescription = label,
+            modifier = Modifier
+                .size(38.dp)
+                .border(
+                    2.dp,
+                    if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                    CircleShape
+                )
+                .padding(4.dp)
+                .clip(CircleShape)
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

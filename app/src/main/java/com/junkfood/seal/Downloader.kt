@@ -375,6 +375,8 @@ object Downloader {
         ToastUtil.makeToastSuspend(
             context.getString(R.string.download_start_msg).format(videoInfo.title)
         )
+        val pictureUrl = videoInfo.thumbnail.toHttpsUrl()
+        NotificationUtil.loadPicture(pictureUrl)
         NotificationUtil.notifyProgress(
             notificationId = notificationId, title = videoInfo.title, taskId = taskId
         )
@@ -388,7 +390,8 @@ object Downloader {
                 progress = progress.toInt(),
                 text = line,
                 title = videoInfo.title,
-                taskId = taskId
+                taskId = taskId,
+                pictureUrl = pictureUrl
             )
         }.onFailure {
             NotificationUtil.cancelNotification(notificationId)
@@ -406,6 +409,7 @@ object Downloader {
                     notificationId,
                     title = videoInfo.title,
                     text = text,
+                    pictureUrl = pictureUrl,
                     intent = if (this != null) PendingIntent.getActivity(
                         context,
                         notificationId,
@@ -538,6 +542,8 @@ object Downloader {
 //            context.getString(R.string.download_start_msg).format(videoInfo.title)
 //        )
 
+        val pictureUrl = videoInfo.thumbnail.toHttpsUrl()
+        NotificationUtil.loadPicture(pictureUrl)
         NotificationUtil.notifyProgress(
             notificationId = notificationId, title = videoInfo.title
         )
@@ -556,7 +562,8 @@ object Downloader {
                 notificationId = notificationId,
                 progress = progress.toInt(),
                 text = line,
-                title = videoInfo.title
+                title = videoInfo.title,
+                pictureUrl = pictureUrl
             )
         }.onFailure {
             manageDownloadError(
@@ -576,6 +583,7 @@ object Downloader {
                     notificationId,
                     title = videoInfo.title,
                     text = text,
+                    pictureUrl = pictureUrl,
                     intent = if (this != null) PendingIntent.getActivity(
                         context,
                         0,

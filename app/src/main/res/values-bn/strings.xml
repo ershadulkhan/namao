@@ -149,7 +149,8 @@
     <string name="clear_temp_files_count">%1$dটি অস্থায়ী ফাইল(গুলি) মুছে ফেলা হয়েছে</string>
     <string name="multiselect_mode">মাল্টি সিলেক্ট মোড</string>
     <string name="max_rate">সর্বোচ্চ হার</string>
-    <string name="high_contrast">হাই কনট্রাস্ট গাঢ় থিম</string>
+    <string name="high_contrast">AMOLED কালো</string>
+    <string name="high_contrast_desc">গাঢ় থিমে একদম কালো ব্যাকগ্রাউন্ড</string>
     <string name="invalid_input">অবৈধ ইনপুট</string>
     <string name="unavailable">অনুপলব্ধ</string>
     <string name="format_settings_desc">ফাইল ফরম্যাট, ভিডিও কোয়ালিটি, সাবটাইটেল</string>

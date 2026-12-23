@@ -23,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Colorize
+import androidx.compose.material.icons.outlined.Contrast
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.LightMode
@@ -211,6 +212,13 @@ fun AppearancePreferences(
                     description = LocalDarkTheme.current.getDarkThemeDesc(),
                     onChecked = { PreferenceUtil.modifyDarkThemePreference(if (isDarkTheme) OFF else ON) },
                     onClick = { onNavigateTo(Route.DARK_THEME) })
+                val isAmoledEnabled = LocalDarkTheme.current.isHighContrastModeEnabled
+                PreferenceSwitch(title = stringResource(id = R.string.high_contrast),
+                    description = stringResource(id = R.string.high_contrast_desc),
+                    icon = Icons.Outlined.Contrast,
+                    enabled = isDarkTheme,
+                    isChecked = isAmoledEnabled,
+                    onClick = { PreferenceUtil.modifyDarkThemePreference(isHighContrastModeEnabled = !isAmoledEnabled) })
                 if (Build.VERSION.SDK_INT >= 24) {
                     PreferenceItem(
                         title = stringResource(R.string.language),

@@ -53,6 +53,9 @@ fun SealTheme(
             if (isHighContrastModeEnabled && darkTheme) copy(
                 surface = Color.Black,
                 background = Color.Black,
+                surfaceContainerLowest = Color.Black,
+                surfaceContainerLow = Color.Black,
+                surfaceContainer = Color.Black,
             )
             else this
         }

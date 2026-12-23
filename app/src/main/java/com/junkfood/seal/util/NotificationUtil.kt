@@ -14,6 +14,9 @@ import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE
+import coil.imageLoader
+import coil.memory.MemoryCache
+import coil.request.ImageRequest
 import com.junkfood.seal.App.Companion.context
 import com.junkfood.seal.MainActivity
 import com.junkfood.seal.NotificationActionReceiver
@@ -77,12 +80,26 @@ object NotificationUtil {
         return false
     }
 
+    private fun pictureKey(url: String) = MemoryCache.Key("notification:$url")
+
+    /** Loads the video's picture; notifications show it once it is there and never wait for it */
+    fun loadPicture(url: String) {
+        if (url.isEmpty() || !PreferenceUtil.getValue(NOTIFICATION)) return
+        context.imageLoader.enqueue(
+            ImageRequest.Builder(context).data(url).memoryCacheKey(pictureKey(url))
+                .size(192).allowHardware(false).build()
+        )
+    }
+
+    private fun picture(url: String) = context.imageLoader.memoryCache?.get(pictureKey(url))?.bitmap
+
     fun notifyProgress(
         title: String,
         notificationId: Int = DEFAULT_NOTIFICATION_ID,
         progress: Int = PROGRESS_INITIAL,
         taskId: String? = null,
-        text: String? = null
+        text: String? = null,
+        pictureUrl: String = "",
     ) {
         if (!PreferenceUtil.getValue(NOTIFICATION) || isTooSoon(notificationId)) return
         val pendingIntent = taskId?.let {
@@ -101,6 +118,7 @@ object NotificationUtil {
 
         NotificationCompat.Builder(context, CHANNEL_ID).setSmallIcon(R.drawable.ic_stat_seal)
             .setContentTitle(title)
+            .setLargeIcon(picture(pictureUrl))
             .setProgress(PROGRESS_MAX, progress, progress <= 0)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -122,6 +140,7 @@ object NotificationUtil {
         title: String? = null,
         text: String? = null,
         intent: PendingIntent? = null,
+        pictureUrl: String = "",
     ) {
         Log.d(TAG, "finishNotification: ")
         notificationManager.cancel(notificationId)
@@ -131,6 +150,7 @@ object NotificationUtil {
             NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_seal)
                 .setContentText(text)
+                .setLargeIcon(picture(pictureUrl))
                 .setOngoing(false)
                 .setAutoCancel(true)
         title?.let { builder.setContentTitle(title) }

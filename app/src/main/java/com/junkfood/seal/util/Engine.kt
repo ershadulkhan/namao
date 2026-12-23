@@ -43,6 +43,11 @@ object Engine {
             YoutubeDL.init(context)
             FFmpeg.init(context)
             Aria2c.init(context)
+            // 6 MB that only a compiler could use
+            File(
+                context.noBackupFilesDir,
+                "${YoutubeDL.baseName}/packages/python/usr/lib/quickjs/libquickjs.a"
+            ).delete()
         } catch (th: Throwable) {
             initError = th
             throw th

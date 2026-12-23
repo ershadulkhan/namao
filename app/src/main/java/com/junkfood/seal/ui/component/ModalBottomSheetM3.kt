@@ -47,7 +47,7 @@ fun SealModalBottomSheet(
         }
         NavigationBarSpacer(
             modifier = Modifier
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .background(MaterialTheme.colorScheme.surfaceContainerLow)
                 .fillMaxWidth()
         )
     }

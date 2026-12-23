@@ -95,10 +95,12 @@ import com.junkfood.seal.ui.component.LargeTopAppBar
 import com.junkfood.seal.ui.component.MediaListItem
 import com.junkfood.seal.ui.component.SealDialog
 import com.junkfood.seal.ui.component.SealSearchBar
+import com.junkfood.seal.ui.component.RoundImageFilter
 import com.junkfood.seal.ui.component.VideoFilterChip
 import com.junkfood.seal.util.AUDIO_REGEX
 import com.junkfood.seal.util.FileUtil
 import com.junkfood.seal.util.ToastUtil
+import com.junkfood.seal.util.siteAppIcon
 import com.junkfood.seal.util.toFileSizeText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -207,11 +209,12 @@ fun VideoListPage(
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
                     )
                     for (i in 0 until filterSet.size) {
-                        VideoFilterChip(
-                            selected = viewState.activeFilterIndex == i,
-                            onClick = { viewModel.clickExtractorFilter(i) },
-                            label = filterSet.elementAt(i)
-                        )
+                        val site = filterSet.elementAt(i)
+                        val icon = remember(site) { siteAppIcon(context, site) }
+                        val selected = viewState.activeFilterIndex == i
+                        val onClick = { viewModel.clickExtractorFilter(i) }
+                        if (icon != null) RoundImageFilter(selected, onClick, site, icon)
+                        else VideoFilterChip(selected = selected, onClick = onClick, label = site)
                     }
                 }
             }

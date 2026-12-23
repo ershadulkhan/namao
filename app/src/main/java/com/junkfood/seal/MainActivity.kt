@@ -29,7 +29,6 @@ import com.junkfood.seal.ui.theme.SealTheme
 import com.junkfood.seal.util.NOTIFICATION
 import com.junkfood.seal.util.PreferenceUtil
 import com.junkfood.seal.util.PreferenceUtil.getBoolean
-import com.junkfood.seal.util.matchUrlFromSharedText
 import com.junkfood.seal.util.setLanguage
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.runBlocking
@@ -103,18 +102,6 @@ class MainActivity : AppCompatActivity() {
                     sharedUrl = it
                     downloadViewModel.updateUrl(sharedUrl, true)
                 }
-            }
-
-            Intent.ACTION_SEND -> {
-                intent.getStringExtra(Intent.EXTRA_TEXT)
-                    ?.let { sharedContent ->
-                        intent.removeExtra(Intent.EXTRA_TEXT)
-                        matchUrlFromSharedText(sharedContent)
-                            .takeIf { it.isNotEmpty() }?.let { matchedUrl ->
-                                sharedUrl = matchedUrl
-                                downloadViewModel.updateUrl(sharedUrl, true)
-                            }
-                    }
             }
         }
 
