@@ -2,6 +2,6 @@
 
     <style name="Theme.Seal.Splashscreen" parent="Theme.SplashScreen">
         <item name="postSplashScreenTheme">@style/Theme.Seal</item>
-        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/saves_logo</item>
     </style>
 </resources>
