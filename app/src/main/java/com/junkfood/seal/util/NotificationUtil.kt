@@ -8,14 +8,18 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.os.Build
 import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE
+import androidx.core.graphics.drawable.toBitmapOrNull
+import coil.executeBlocking
 import coil.imageLoader
 import coil.memory.MemoryCache
+import coil.request.CachePolicy
 import coil.request.ImageRequest
 import com.junkfood.seal.App.Companion.context
 import com.junkfood.seal.MainActivity
@@ -93,6 +97,13 @@ object NotificationUtil {
 
     private fun picture(url: String) = context.imageLoader.memoryCache?.get(pictureKey(url))?.bitmap
 
+    /** From the copy [loadPicture] left on disk, never from the network. Not for the main thread */
+    private fun bigPicture(url: String) = context.imageLoader.executeBlocking(
+        ImageRequest.Builder(context).data(url).size(1024).allowHardware(false)
+            .networkCachePolicy(CachePolicy.DISABLED).memoryCachePolicy(CachePolicy.DISABLED)
+            .build()
+    ).drawable?.toBitmapOrNull()
+
     fun notifyProgress(
         title: String,
         notificationId: Int = DEFAULT_NOTIFICATION_ID,
@@ -155,6 +166,11 @@ object NotificationUtil {
                 .setAutoCancel(true)
         title?.let { builder.setContentTitle(title) }
         intent?.let { builder.setContentIntent(intent) }
+        if (pictureUrl.isNotEmpty()) bigPicture(pictureUrl)?.let {
+            builder.setStyle(
+                NotificationCompat.BigPictureStyle().bigPicture(it).bigLargeIcon(null as Bitmap?)
+            )
+        }
         notificationManager.notify(notificationId, builder.build())
     }
 
